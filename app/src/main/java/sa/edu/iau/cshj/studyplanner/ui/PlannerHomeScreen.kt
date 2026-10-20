@@ -1,29 +1,29 @@
 package sa.edu.iau.cshj.studyplanner.ui
 
-
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.tooling.preview.Preview
-import sa.edu.iau.cshj.studyplanner.ui.theme.StudyPlannerTheme
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import sa.edu.iau.cshj.studyplanner.ui.theme.StudyPlannerTheme
 
 data class PlannerUiState(
     val greeting: String = "Hello, Student!",
     val totalTasks: Int = 7,
-    val completedTasks: Int = 0
+    val completedTasks: Int = 0,
+    val tasks: List<String> = emptyList()
 )
 
 @Composable
 fun PlannerHomeScreen(
     uiState: PlannerUiState,
     onMarkTaskDone: () -> Unit,
+    onTaskClick: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
     Column(
@@ -42,17 +42,19 @@ fun PlannerHomeScreen(
             style = MaterialTheme.typography.titleLarge
         )
 
-        Text(text = "Today's Progress")
+        Text("Today's Progress")
 
         Text(
-            text = "${uiState.completedTasks} of ${uiState.totalTasks} done"
+            "${uiState.completedTasks} of ${uiState.totalTasks} done"
         )
 
         LinearProgressIndicator(
             progress = {
-                if (uiState.totalTasks > 0)
+                if (uiState.totalTasks > 0) {
                     uiState.completedTasks.toFloat() / uiState.totalTasks
-                else 0f
+                } else {
+                    0f
+                }
             },
             modifier = Modifier.fillMaxWidth()
         )
@@ -63,6 +65,19 @@ fun PlannerHomeScreen(
         ) {
             Text("Mark Task as Done")
         }
+
+        Text(
+            text = "My Study Tasks",
+            style = MaterialTheme.typography.titleLarge
+        )
+
+        uiState.tasks.forEach { task ->
+            Button(
+                onClick = { onTaskClick(task) }
+            ) {
+                Text(task)
+            }
+        }
     }
 }
 
@@ -72,9 +87,15 @@ private fun NothingDonePreview() {
     StudyPlannerTheme {
         PlannerHomeScreen(
             uiState = PlannerUiState(
-                completedTasks = 0
+                completedTasks = 0,
+                tasks = listOf(
+                    "Study for Mobile Development",
+                    "Complete Lab 5 Report",
+                    "Review Kotlin Navigation"
+                )
             ),
-            onMarkTaskDone = {}
+            onMarkTaskDone = {},
+            onTaskClick = {}
         )
     }
 }
@@ -85,17 +106,33 @@ private fun AllDonePreview() {
     StudyPlannerTheme {
         PlannerHomeScreen(
             uiState = PlannerUiState(
-                completedTasks = 7
+                completedTasks = 7,
+                tasks = listOf(
+                    "Study for Mobile Development",
+                    "Complete Lab 5 Report",
+                    "Review Kotlin Navigation"
+                )
             ),
-            onMarkTaskDone = {}
+            onMarkTaskDone = {},
+            onTaskClick = {}
         )
     }
 }
 
 @Composable
-fun PlannerHomeRoute() {
+fun PlannerHomeRoute(
+    onTaskClick: (String) -> Unit
+) {
     var uiState by remember {
-        mutableStateOf(PlannerUiState())
+        mutableStateOf(
+            PlannerUiState(
+                tasks = listOf(
+                    "Study for Mobile Development",
+                    "Complete Lab 5 Report",
+                    "Review Kotlin Navigation"
+                )
+            )
+        )
     }
 
     PlannerHomeScreen(
@@ -106,7 +143,7 @@ fun PlannerHomeRoute() {
                     completedTasks = uiState.completedTasks + 1
                 )
             }
-        }
+        },
+        onTaskClick = onTaskClick
     )
 }
-
