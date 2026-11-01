@@ -1,12 +1,11 @@
+
 package sa.edu.iau.cshj.studyplanner.ui
 
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.*
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
+import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -14,18 +13,19 @@ import sa.edu.iau.cshj.studyplanner.ui.theme.StudyPlannerTheme
 
 data class PlannerUiState(
     val greeting: String = "Hello, Student!",
-    val totalTasks: Int = 7,
-    val completedTasks: Int = 0,
-    val tasks: List<String> = emptyList()
+    val tasks: List<StudyTask> = emptyList()
 )
 
 @Composable
 fun PlannerHomeScreen(
     uiState: PlannerUiState,
-    onMarkTaskDone: () -> Unit,
-    onTaskClick: (String) -> Unit,
+    onTaskClick: (Int) -> Unit,
+    onDoneChange: (Int, Boolean) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val total = uiState.tasks.size
+    val completed = uiState.tasks.count { it.isDone }
+
     Column(
         modifier = modifier
             .fillMaxSize()
@@ -33,117 +33,83 @@ fun PlannerHomeScreen(
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         Text(
-            text = "Study Planner",
+            "Study Planner",
             style = MaterialTheme.typography.headlineMedium
         )
 
         Text(
-            text = uiState.greeting,
+            uiState.greeting,
             style = MaterialTheme.typography.titleLarge
         )
 
         Text("Today's Progress")
-
-        Text(
-            "${uiState.completedTasks} of ${uiState.totalTasks} done"
-        )
+        Text("$completed of $total done")
 
         LinearProgressIndicator(
             progress = {
-                if (uiState.totalTasks > 0) {
-                    uiState.completedTasks.toFloat() / uiState.totalTasks
-                } else {
-                    0f
-                }
+                if (total > 0) completed.toFloat() / total else 0f
             },
             modifier = Modifier.fillMaxWidth()
         )
 
-        Button(
-            onClick = onMarkTaskDone,
-            enabled = uiState.completedTasks < uiState.totalTasks
-        ) {
-            Text("Mark Task as Done")
-        }
-
         Text(
-            text = "My Study Tasks",
+            "My Study Tasks",
             style = MaterialTheme.typography.titleLarge
         )
 
-        uiState.tasks.forEach { task ->
-            Button(
-                onClick = { onTaskClick(task) }
-            ) {
-                Text(task)
+        LazyColumn {
+            items(uiState.tasks, key = { it.id }) { task ->
+                TaskItem(
+                    task = task,
+                    onTaskClick = onTaskClick,
+                    onDoneChange = onDoneChange
+                )
             }
         }
     }
 }
 
-@Preview(showBackground = true, name = "Nothing Done")
-@Composable
-private fun NothingDonePreview() {
-    StudyPlannerTheme {
-        PlannerHomeScreen(
-            uiState = PlannerUiState(
-                completedTasks = 0,
-                tasks = listOf(
-                    "Study for Mobile Development",
-                    "Complete Lab 5 Report",
-                    "Review Kotlin Navigation"
-                )
-            ),
-            onMarkTaskDone = {},
-            onTaskClick = {}
-        )
-    }
-}
-
-@Preview(showBackground = true, name = "All Done")
-@Composable
-private fun AllDonePreview() {
-    StudyPlannerTheme {
-        PlannerHomeScreen(
-            uiState = PlannerUiState(
-                completedTasks = 7,
-                tasks = listOf(
-                    "Study for Mobile Development",
-                    "Complete Lab 5 Report",
-                    "Review Kotlin Navigation"
-                )
-            ),
-            onMarkTaskDone = {},
-            onTaskClick = {}
-        )
-    }
-}
+private val sampleTasks = listOf(
+    StudyTask(1, "Study for Mobile Development", "CSC402"),
+    StudyTask(2, "Complete Lab 5 Report", "CSC402"),
+    StudyTask(3, "Review Kotlin Navigation", "CSC402"),
+    StudyTask(4, "Study Image Processing", "Image Processing"),
+    StudyTask(5, "Prepare HCI Assignment", "HCI")
+)
 
 @Composable
 fun PlannerHomeRoute(
-    onTaskClick: (String) -> Unit
+    onTaskClick: (Int) -> Unit
 ) {
     var uiState by remember {
-        mutableStateOf(
-            PlannerUiState(
-                tasks = listOf(
-                    "Study for Mobile Development",
-                    "Complete Lab 5 Report",
-                    "Review Kotlin Navigation"
-                )
-            )
-        )
+        mutableStateOf(PlannerUiState(tasks = sampleTasks))
     }
 
     PlannerHomeScreen(
         uiState = uiState,
-        onMarkTaskDone = {
-            if (uiState.completedTasks < uiState.totalTasks) {
-                uiState = uiState.copy(
-                    completedTasks = uiState.completedTasks + 1
-                )
-            }
-        },
-        onTaskClick = onTaskClick
+        onTaskClick = onTaskClick,
+        onDoneChange = { id, checked ->
+            uiState = uiState.copy(
+                tasks = uiState.tasks.map { task ->
+                    if (task.id == id) {
+                        task.copy(isDone = checked)
+                    } else {
+                        task
+                    }
+                }
+            )
+        }
     )
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun PlannerHomePreview() {
+    StudyPlannerTheme {
+        PlannerHomeScreen(
+            uiState = PlannerUiState(tasks = sampleTasks),
+            onTaskClick = {},
+            onDoneChange = { _, _ -> }
+        )
+    }
 }

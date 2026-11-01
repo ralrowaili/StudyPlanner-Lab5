@@ -19,8 +19,8 @@ fun StudyPlannerApp() {
     ) {
         composable<PlannerHome> {
             PlannerHomeRoute(
-                onTaskClick = { title ->
-                    navController.navigate(TaskDetail(title))
+                onTaskClick = { id ->
+                    navController.navigate(TaskDetail(id))
                 }
             )
         }
@@ -28,8 +28,17 @@ fun StudyPlannerApp() {
         composable<TaskDetail> { backStackEntry ->
             val task = backStackEntry.toRoute<TaskDetail>()
 
+            val taskTitle = when (task.id) {
+                1 -> "Study for Mobile Development"
+                2 -> "Complete Lab 5 Report"
+                3 -> "Review Kotlin Navigation"
+                4 -> "Study Image Processing"
+                5 -> "Prepare HCI Assignment"
+                else -> "Unknown Task"
+            }
+
             TaskDetailRoute(
-                title = task.title,
+                title = taskTitle,
                 onBackClick = {
                     navController.popBackStack()
                 }
